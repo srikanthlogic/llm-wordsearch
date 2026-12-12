@@ -32,13 +32,20 @@ export interface AdminRuntime {
   writeFile?: (path: string, content: string) => void;
 }
 
+const COMPARE_ITERATIONS = 1024;
+
 function constantTimeEqual(a: string, b: string): boolean {
-  // XOR-accumulate over both strings padded to the same length so the
-  // iteration count leaks nothing; portable across Node and Edge runtimes.
-  const max = Math.max(a.length, b.length);
+  // Fixed iteration count, independent of either input's length (#167,
+  // security-f8): the previous max-length loop leaked the longer token's
+  // length through timing. Length difference is folded into `diff` up
+  // front; characters are then compared cyclically, so any differing
+  // character (same-length case) still flips `diff` within the fixed
+  // budget. Portable across Node and Edge runtimes.
   let diff = a.length ^ b.length;
-  for (let i = 0; i < max; i++) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  for (let i = 0; i < COMPARE_ITERATIONS; i++) {
+    const ca = a.length ? a.charCodeAt(i % a.length) : 0;
+    const cb = b.length ? b.charCodeAt(i % b.length) : 0;
+    diff |= ca ^ cb;
   }
   return diff === 0;
 }
@@ -150,22 +157,33 @@ export async function handleAdminCorpus(
     return new Response('Not found', { status: 404 });
   }
 
+  const auth = request.headers.get('Authorization') ?? '';
+  const provided = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+
   if (request.method === 'GET') {
+    // #167 (security-f6): the enabled/backend probe used to answer
+    // unauthenticated GETs, disclosing the admin surface shape to anyone.
+    // The OwnerGate always sends the token on this GET, so require the
+    // same auth as POST; the backend type is only revealed to the owner.
+    if (!provided || !constantTimeEqual(provided, env.adminToken!)) {
+      return Response.json({ error: 'auth', message: 'Invalid admin token.' }, { status: 401 });
+    }
     return Response.json({ enabled: true, backend });
   }
 
   if (request.method !== 'POST') {
     return Response.json({ error: 'method' }, { status: 405 });
   }
+  // #161: verify the token BEFORE the rate limiter — the limiter counts
+  // every POST it sees, so running it first let ~10 unauthenticated POSTs
+  // per minute lock the owner out of publishing. Only authenticated
+  // attempts consume the window now.
+  if (!provided || !constantTimeEqual(provided, env.adminToken!)) {
+    return Response.json({ error: 'auth', message: 'Invalid admin token.' }, { status: 401 });
+  }
 
   if (rateLimited()) {
     return Response.json({ error: 'rate', message: 'Too many publishes — wait a minute.' }, { status: 429 });
-  }
-
-  const auth = request.headers.get('Authorization') ?? '';
-  const provided = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!provided || !constantTimeEqual(provided, env.adminToken!)) {
-    return Response.json({ error: 'auth', message: 'Invalid admin token.' }, { status: 401 });
   }
 
   let raw: unknown;

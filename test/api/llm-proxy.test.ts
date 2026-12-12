@@ -195,6 +195,51 @@ describe('llm-proxy POST handler', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  // #167 contract pinning (api-f4/f5/f6).
+  it('rejects a non-JSON Content-Type with 415 before parsing (#167)', async () => {
+    stubProxyEnv();
+    const fetchMock = await stubProviderFetch();
+    const proxy = await loadProxy();
+
+    const res = await proxy.POST(proxyRequest({ messages: validMessages }, { 'Content-Type': 'text/plain' }));
+    expect(res.status).toBe(415);
+    await expect(res.json()).resolves.toEqual({ error: 'Content-Type must be application/json.' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 502 (not a generic 500) when a 200 provider body has no choices (#167)', async () => {
+    stubProxyEnv();
+    await stubProviderFetch({ body: '{}' });
+    const proxy = await loadProxy();
+
+    const res = await proxy.POST(proxyRequest({ messages: validMessages }));
+    expect(res.status).toBe(502);
+    const data = await res.json();
+    expect(data.error).toContain('missing choices');
+  });
+
+  it('returns 502 (not a generic 500) when a 200 provider body is not JSON (#167)', async () => {
+    stubProxyEnv();
+    await stubProviderFetch({ body: 'this is not json' });
+    const proxy = await loadProxy();
+
+    const res = await proxy.POST(proxyRequest({ messages: validMessages }));
+    expect(res.status).toBe(502);
+    const data = await res.json();
+    expect(data.error).toContain('non-JSON');
+  });
+
+  it('sends the documented rate-limit headers on the 2xx path (#167)', async () => {
+    stubProxyEnv();
+    await stubProviderFetch();
+    const proxy = await loadProxy();
+
+    const res = await proxy.POST(proxyRequest({ messages: validMessages }));
+    expect(res.status).toBe(200);
+    expect(mocks.formatRateLimitHeaders).toHaveBeenCalled();
+    expect(res.headers.get('X-RateLimit-Remaining')).toBe('14');
+  });
+
   it('passes through provider error status and body', async () => {
     stubProxyEnv();
     await stubProviderFetch({ status: 502, body: 'upstream exploded' });
@@ -239,6 +284,38 @@ describe('llm-proxy POST handler', () => {
       proxyRequest({ messages: validMessages }, { origin: 'https://evil.example.com' })
     );
     expect(evil.headers.get('Access-Control-Allow-Origin')).toBe('https://llm-wordsearch.vercel.app');
+  });
+
+  // #162: the old unanchored, unescaped wildcard match and the raw
+  // startsWith localhost check reflected attacker-controlled origins.
+  it('never reflects attacker origins derived from allowed ones (#162)', async () => {
+    stubProxyEnv();
+    await stubProviderFetch();
+    const proxy = await loadProxy();
+
+    const attackerOrigins = [
+      'https://llm-wordsearch-git-x.vercel.app.evil.com', // wildcard suffix
+      'https://evil.com/https://llm-wordsearch-git-x.vercel.app', // embedded substring
+      'http://localhost:5173.evil.com', // localhost prefix
+      'http://127.0.0.1:9101.attacker.test', // loopback prefix
+    ];
+    for (const origin of attackerOrigins) {
+      const res = await proxy.POST(proxyRequest({ messages: validMessages }, { origin }));
+      expect(res.headers.get('Access-Control-Allow-Origin'), `origin: ${origin}`).toBe(
+        'https://llm-wordsearch.vercel.app'
+      );
+    }
+  });
+
+  it('still allows real localhost dev origins after the #162 hardening', async () => {
+    stubProxyEnv();
+    await stubProviderFetch();
+    const proxy = await loadProxy();
+
+    for (const origin of ['http://localhost:5173', 'http://127.0.0.1:4173', 'http://localhost:3000']) {
+      const res = await proxy.POST(proxyRequest({ messages: validMessages }, { origin }));
+      expect(res.headers.get('Access-Control-Allow-Origin'), `origin: ${origin}`).toBe(origin);
+    }
   });
 
   it('treats a custom LLM_BASE_URL as provider "custom" even for an OpenRouter-style model ID', async () => {

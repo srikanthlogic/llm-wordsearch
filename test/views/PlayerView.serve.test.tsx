@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -82,11 +82,11 @@ const playerProps = {
   onSaveGameToLibrary: vi.fn(),
 };
 
-function renderPlayer() {
+function renderPlayer(history: GameHistory[] = playerProps.history) {
   return render(
     <InstanceConfigProvider>
       <FeedbackProvider>
-        <PlayerView {...playerProps} />
+        <PlayerView {...playerProps} history={history} />
       </FeedbackProvider>
     </InstanceConfigProvider>,
   );
@@ -119,6 +119,47 @@ describe('PlayerView serve mode', () => {
     stubFetch('serve', false);
     renderPlayer();
     expect(await screen.findByText('serve.empty')).toBeInTheDocument();
+  });
+
+  // #193: serve-mode results were recorded to history storage but the serve
+  // home had no viewer. The shared HistoryPanel is now reachable behind a
+  // toggle on the serve home; the v1 tab chrome stays out.
+  it('surfaces device-local history behind a toggle on the serve home', async () => {
+    stubFetch('serve');
+    renderPlayer([
+      {
+        theme: 'Payments & Cashless Living',
+        language: 'en',
+        levelsCompleted: 2,
+        totalLevels: 3,
+        date: new Date().toISOString(),
+        won: true,
+      },
+    ]);
+    // Wait for the serve home itself first — the author-mode hub briefly
+    // renders a same-named history tab button before the config resolves.
+    await screen.findByText('serve.entriesCount:5');
+    const toggle = await screen.findByRole('button', { name: /player\.tabs\.history/ });
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    // Panel is collapsed until toggled.
+    expect(screen.queryByText('player.history.title')).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    expect(await screen.findByText('player.history.title')).toBeInTheDocument();
+    // Once as the domain card title, once as the history entry heading.
+    expect(screen.getAllByText('Payments & Cashless Living')).toHaveLength(2);
+    expect(screen.getByText('player.history.won')).toBeInTheDocument();
+    expect(screen.queryByText('player.tabs.games')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty history state on the serve home when nothing was played', async () => {
+    stubFetch('serve');
+    renderPlayer([]);
+    await screen.findByText('serve.entriesCount:5');
+    const toggle = await screen.findByRole('button', { name: /player\.tabs\.history/ });
+    fireEvent.click(toggle);
+    expect(await screen.findByText('player.history.noGames')).toBeInTheDocument();
   });
 
   it('keeps the v1 library UI in author mode', async () => {

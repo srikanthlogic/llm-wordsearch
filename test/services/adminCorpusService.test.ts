@@ -53,10 +53,29 @@ describe('handleAdminCorpus — fail closed (#122)', () => {
     expect((await handleAdminCorpus(post(validDomainBody(), null), env)).status).toBe(404);
   });
 
-  it('reports enabled + backend on GET when configured', async () => {
-    const res = await handleAdminCorpus(new Request('https://x'), GIT_ENV);
+  it('reports enabled + backend on GET when configured (authenticated, #167)', async () => {
+    const res = await handleAdminCorpus(
+      new Request('https://x', { headers: { Authorization: `Bearer ${TOKEN}` } }),
+      GIT_ENV,
+    );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ enabled: true, backend: 'github' });
+  });
+
+  it('401s unauthenticated GETs without disclosing the backend (#167 security-f6)', async () => {
+    const res = await handleAdminCorpus(new Request('https://x'), GIT_ENV);
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'auth', message: 'Invalid admin token.' });
+    expect(body).not.toHaveProperty('backend');
+  });
+
+  it('401s GETs with a wrong token (#167 security-f6)', async () => {
+    const res = await handleAdminCorpus(
+      new Request('https://x', { headers: { Authorization: 'Bearer wrong-token' } }),
+      GIT_ENV,
+    );
+    expect(res.status).toBe(401);
   });
 
   it('selects the local backend when a writable corpus dir is provided', () => {
@@ -92,6 +111,21 @@ describe('handleAdminCorpus — auth + validation', () => {
     }
     const limited = await handleAdminCorpus(post(validDomainBody('one-more')), GIT_ENV);
     expect(limited.status).toBe(429);
+    vi.unstubAllGlobals();
+  });
+
+  // #161: the rate limiter used to run before the token check, so ~10
+  // unauthenticated POSTs per minute could lock the owner out entirely.
+  it('does not let unauthenticated POSTs consume the rate-limit window (#161)', async () => {
+    resetRateLimit();
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    for (let i = 0; i < 15; i++) {
+      const res = await handleAdminCorpus(post(validDomainBody('payments'), 'nope'), GIT_ENV);
+      expect(res.status).toBe(401);
+    }
+    const owned = await handleAdminCorpus(post(validDomainBody()), GIT_ENV);
+    expect(owned.status).toBe(200);
     vi.unstubAllGlobals();
   });
 });

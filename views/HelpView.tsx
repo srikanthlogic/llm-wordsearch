@@ -155,10 +155,10 @@ const HelpView: React.FC = () => {
                 <aside className="md:w-64 lg:w-72 flex-shrink-0">
                     <nav className="md:sticky top-4 self-start card-elevated rounded-2xl shadow-xl p-4 animate-slide-in-left">
                         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-ink/10">
-                            <svg className="w-5 h-5 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <svg aria-hidden="true" focusable="false" className="w-5 h-5 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                             </svg>
-                            <h3 className="text-lg font-bold text-ink">{t('help.topics.title')}</h3>
+                            <h2 className="text-lg font-bold text-ink">{t('help.topics.title')}</h2>
                         </div>
                         <ul className="space-y-1">
                             {translatedDocPages.map((page) => (
@@ -173,11 +173,11 @@ const HelpView: React.FC = () => {
                                     >
                                         <span className={`transition-transform duration-200 ${activePageKey === page.key ? 'scale-110' : 'group-hover:scale-105'}`}>
                                             {activePageKey === page.key ? (
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                                <svg aria-hidden="true" focusable="false" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
                                             ) : (
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                <svg aria-hidden="true" focusable="false" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                 </svg>
                                             )}
@@ -192,7 +192,7 @@ const HelpView: React.FC = () => {
                         {currentPageContent && currentPageContent.toc.length > 0 && (
                             <div className="mt-6 pt-6 border-t border-ink/10">
                                 <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <svg aria-hidden="true" focusable="false" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
                                     {t('help.onThisPage')}

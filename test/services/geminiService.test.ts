@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { generateGameLevels, testAIConnection } from '../../services/geminiService';
+import { generateGameLevels, proposeCorpusEntries, testAIConnection } from '../../services/geminiService';
 import { AIProvider, AIProviderSettings, BYOLLMSettings, AILogType } from '../../types';
 
 // Mock the prompts module
@@ -8,6 +8,11 @@ vi.mock('../../prompts', () => ({
   getOpenAIGameGenerationMessages: vi.fn(() => [
     { role: 'system', content: 'You are a puzzle creator.' },
     { role: 'user', content: 'Create a word search puzzle.' }
+  ]),
+  // #190: proposeCorpusEntries builds its messages through this factory.
+  getCorpusProposalMessages: vi.fn(() => [
+    { role: 'system', content: 'You are a vocabulary curator.' },
+    { role: 'user', content: 'Propose corpus entries.' }
   ])
 }));
 
@@ -945,6 +950,225 @@ describe('GeminiService', () => {
 
       await expect(testAIConnection(settings))
         .rejects.toThrow('API request failed with status 400 (Bad Request).\nRaw Response: not json');
+    });
+
+    // #190 branch coverage: timeout / unknown-error mapping and the
+    // provider-error rendering branches of the !ok path.
+    it('maps an AbortError to the timeout message', async () => {
+      global.fetch = vi.fn().mockRejectedValue(new DOMException('The operation was aborted', 'AbortError'));
+
+      const settings: BYOLLMSettings = {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model'
+      };
+
+      await expect(testAIConnection(settings))
+        .rejects.toThrow('The AI request timed out. Please try again.');
+    });
+
+    it('maps a non-Error throw to the unknown network error message', async () => {
+      global.fetch = vi.fn().mockRejectedValue('boom-weird');
+
+      const settings: BYOLLMSettings = {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model'
+      };
+
+      await expect(testAIConnection(settings))
+        .rejects.toThrow('An unknown network error occurred during the connection test.');
+    });
+
+    it('surfaces the provider message from a structured error body', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        text: () => Promise.resolve('{"error": {"message": "Invalid API key"}}'),
+      });
+
+      const settings: BYOLLMSettings = {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model'
+      };
+
+      await expect(testAIConnection(settings))
+        .rejects.toThrow('Provider Message: Invalid API key');
+    });
+
+    it('falls back to the raw body when the error JSON has no provider message', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        statusText: 'Unprocessable Entity',
+        text: () => Promise.resolve('{"detail": "model not found"}'),
+      });
+
+      const settings: BYOLLMSettings = {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model'
+      };
+
+      await expect(testAIConnection(settings))
+        .rejects.toThrow('Raw Response: {"detail": "model not found"}');
+    });
+
+    it('truncates an oversized non-JSON error body', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        statusText: 'Internal Server Error',
+        text: () => Promise.resolve('x'.repeat(250)),
+      });
+
+      const settings: BYOLLMSettings = {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model'
+      };
+
+      await expect(testAIConnection(settings))
+        .rejects.toThrow(`Raw Response: ${'x'.repeat(200)}...`);
+    });
+  });
+
+  // #190: proposeCorpusEntries (LLM-assisted authoring, spec §4) had zero
+  // coverage. BYOLLM settings keep these tests off the community allowlist
+  // alignment path, which needs its own fetch mocks.
+  describe('proposeCorpusEntries', () => {
+    const byollm = (): AIProviderSettings => ({
+      provider: AIProvider.BYOLLM,
+      byollm: {
+        providerName: 'Test Provider',
+        apiKey: 'test-key',
+        baseURL: 'https://api.test.com/v1',
+        modelName: 'test-model',
+      } as BYOLLMSettings,
+    });
+
+    const entry = (term: string) => ({
+      term,
+      gloss: `Gloss for ${term}.`,
+      context: `Context for ${term}.`,
+      usage: `Use ${term} in a prompt.`,
+      related: ['interchange'],
+    });
+
+    function mockContent(content: string) {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ choices: [{ message: { content } }] }),
+      });
+    }
+
+    const errorLogs = (mockLog: ReturnType<typeof vi.fn>) =>
+      mockLog.mock.calls.map(([logged]) => logged).filter((l: { type: string }) => l.type === AILogType.Error);
+    const warningLogs = (mockLog: ReturnType<typeof vi.fn>) =>
+      mockLog.mock.calls.map(([logged]) => logged).filter((l: { type: string }) => l.type === AILogType.Warning);
+
+    it('returns the validated proposals from a well-formed response', async () => {
+      mockContent(JSON.stringify({ entries: [entry('interchange'), entry('settlement')] }));
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 2, onLog, aiSettings: byollm(),
+      });
+
+      expect(result.map(e => e.term)).toEqual(['interchange', 'settlement']);
+      expect(result[0]).toEqual({
+        term: 'interchange',
+        gloss: 'Gloss for interchange.',
+        context: 'Context for interchange.',
+        usage: 'Use interchange in a prompt.',
+        related: ['interchange'],
+      });
+      expect(errorLogs(onLog)).toHaveLength(0);
+    });
+
+    it('drops invalid and duplicate entries, keeping the usable ones and warning', async () => {
+      mockContent(JSON.stringify({
+        entries: [
+          entry('interchange'),
+          { ...entry('two words'), term: 'two words' },
+          entry('interchange'),
+        ],
+      }));
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 3, onLog, aiSettings: byollm(),
+      });
+
+      expect(result.map(e => e.term)).toEqual(['interchange']);
+      const warnings = warningLogs(onLog);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].message).toContain('Proposal parsing dropped/flagged entries:');
+      expect(warnings[0].message).toContain('not grid-placeable');
+    });
+
+    it('returns [] and warns when the response has no JSON payload', async () => {
+      mockContent('Sure! Here are some words about payments, with no JSON.');
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 2, onLog, aiSettings: byollm(),
+      });
+
+      expect(result).toEqual([]);
+      expect(warningLogs(onLog)[0]?.message).toContain('No JSON payload found');
+    });
+
+    it('returns [] and logs an error on a non-2xx provider response', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        statusText: 'Bad Gateway',
+        text: () => Promise.resolve('upstream exploded'),
+      });
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 2, onLog, aiSettings: byollm(),
+      });
+
+      expect(result).toEqual([]);
+      const errors = errorLogs(onLog);
+      // chatCompletion logs the raw status first; the proposeCorpusEntries
+      // catch then logs the surfaced ERROR: line the AuthorView shows.
+      expect(errors[0]?.message).toContain('502');
+      expect(errors.some((l: { message: string }) => l.message.startsWith('ERROR:'))).toBe(true);
+    });
+
+    it('returns [] and logs an error when the network throws', async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error('socket hang up'));
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 2, onLog, aiSettings: byollm(),
+      });
+
+      expect(result).toEqual([]);
+      expect(errorLogs(onLog)[0]?.message).toContain('socket hang up');
+    });
+
+    it('returns [] and logs an error when the provider returns no choices', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+      const onLog = vi.fn();
+
+      const result = await proposeCorpusEntries({
+        theme: 'payments', locale: 'en', count: 2, onLog, aiSettings: byollm(),
+      });
+
+      expect(result).toEqual([]);
+      expect(errorLogs(onLog)[0]?.message).toContain("missing 'choices'");
     });
   });
 });

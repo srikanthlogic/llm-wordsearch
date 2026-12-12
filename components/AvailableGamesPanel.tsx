@@ -80,7 +80,7 @@ const GameCard: React.FC<{
             </button>
             <button
               onClick={onPlay}
-              className="ml-1 p-2.5 bg-success hover:brightness-110 text-white rounded-xl transition-all duration-200 shadow-md hover:shadow-lg group/btn"
+              className="ml-1 p-2.5 bg-success hover:brightness-110 text-paper rounded-xl transition-all duration-200 shadow-md hover:shadow-lg group/btn"
               title={playAria}
             >
               <PlayIcon className="w-4 h-4 transition-transform group-hover/btn:scale-110" />
@@ -95,7 +95,7 @@ const GameCard: React.FC<{
 const EmptyState: React.FC<{ message: string }> = ({ message }) => (
   <div className="flex-grow flex flex-col items-center justify-center text-center px-6 animate-fade-in">
     <div className="w-16 h-16 rounded-2xl bg-ink/5 border border-ink/10 flex items-center justify-center mb-4">
-      <svg className="w-8 h-8 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <svg aria-hidden="true" focusable="false" className="w-8 h-8 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
       </svg>
     </div>
