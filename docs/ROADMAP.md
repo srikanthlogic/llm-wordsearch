@@ -32,12 +32,12 @@ Full design rationale: [2026-09-27 v2-reposition spec](superpowers/specs/2026-09
 
 ### P0 — Release & production repair
 
-Tracked as a checklist on PR #174.
+Tracked as a checklist on PR #174 and as atomic factory issues — execution order, pick rules, and human gates live in [FACTORY.md](FACTORY.md).
 
 - [ ] Merge PR #174 `dev → main`; re-probe `GET /api/admin/corpus` in production (expect no more 500; fail-closed 404/401 when unconfigured)
-- [ ] Set Vercel `COMMUNITY_MODEL_NAME` to a currently-live free OpenRouter model (the pinned `openai/gpt-oss-20b:free` was retired — see #136); confirm `API_KEY` is set; run one live community generation smoke test
-- [ ] KV rate limiting: either configure Vercel KV credentials and verify a live 429, or explicitly accept the in-memory fail-open and close the remainder of #62 as a documented manual step
-- [ ] Fix the 4 `lint:check` errors on `dev` (unused import in `test/hooks/useServiceWorkerUpdate.test.tsx`; `RequestInfo` no-undef ×2 in `test/services/corpusLoader.test.ts`) so the lint gate can become blocking
+- [ ] Set Vercel `COMMUNITY_MODEL_NAME` to a currently-live free OpenRouter model (the pinned `openai/gpt-oss-20b:free` was retired — see #136); confirm `API_KEY` is set; run one live community generation smoke test — [#187](https://github.com/srikanthlogic/llm-wordsearch/issues/187) (`needs-human`)
+- [ ] KV rate limiting: either configure Vercel KV credentials and verify a live 429, or explicitly accept the in-memory fail-open and close the remainder of #62 as a documented manual step — [#188](https://github.com/srikanthlogic/llm-wordsearch/issues/188) (`needs-human`)
+- [ ] Fix the 4 `lint:check` errors on `dev` (unused import in `test/hooks/useServiceWorkerUpdate.test.tsx`; `RequestInfo` no-undef ×2 in `test/services/corpusLoader.test.ts`) so the lint gate can become blocking — [#186](https://github.com/srikanthlogic/llm-wordsearch/issues/186) (agent-ready, includes `.nvmrc`)
 
 ### P1 — Finish the QA hardening tail
 
