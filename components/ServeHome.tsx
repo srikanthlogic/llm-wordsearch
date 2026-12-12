@@ -6,24 +6,32 @@ import { badgeTitle, maybeAwardCompletionist, loadBadgeState } from '../services
 import { fetchCorpusDomains } from '../services/corpusLoader';
 import { deriveGameDefinition } from '../services/levelDerivation';
 import { loadProgress } from '../services/progressionService';
-import { CorpusDomain, GameDefinition } from '../types';
+import { CorpusDomain, GameDefinition, GameHistory } from '../types';
 
 import { useFeedback } from './Feedback';
+import HistoryPanel from './HistoryPanel';
 
 interface ServeHomeProps {
   onPlay: (game: GameDefinition) => void;
+  /**
+   * #193: device-local games played on this instance. Serve mode already
+   * records results to history storage, but the serve home had no viewer —
+   * surfacing the shared panel completes the loop. Omit to hide the section.
+   */
+  history?: GameHistory[];
 }
 
 // v2 reposition spec §5: in serve mode the visitor's landing is the owner's
 // domains. Puzzles are derived in-browser from the corpus — no LLM, no key.
 // §5.1: cards show the visitor's device-local level progress.
-const ServeHome: React.FC<ServeHomeProps> = ({ onPlay }) => {
+const ServeHome: React.FC<ServeHomeProps> = ({ onPlay, history }) => {
   const { t } = useI18n();
   const { config } = useInstanceConfig();
   const { toast } = useFeedback();
   const [domains, setDomains] = useState<CorpusDomain[] | null>(null);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
   const [progressVersion, setProgressVersion] = useState(0);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +136,26 @@ const ServeHome: React.FC<ServeHomeProps> = ({ onPlay }) => {
             </button>
           ))}
         </div>
+      )}
+
+      {history !== undefined && (
+        <section className="mt-8">
+          <button
+            onClick={() => setShowHistory(v => !v)}
+            aria-expanded={showHistory}
+            className="card-elevated w-full px-5 py-3 font-display font-semibold text-ink hover:text-ink-soft transition-colors min-h-[48px]"
+          >
+            {t('player.tabs.history')}
+            <span className="ml-2 text-sm font-medium px-2 py-0.5 rounded-full bg-ink/5 text-ink-soft">
+              {history.length}
+            </span>
+          </button>
+          {showHistory && (
+            <div className="card-elevated mt-4 p-4 sm:p-6 animate-fade-in">
+              <HistoryPanel history={history} />
+            </div>
+          )}
+        </section>
       )}
 
       {loadErrors.length > 0 && domains !== null && domains.length === 0 && (
