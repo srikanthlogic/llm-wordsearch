@@ -445,7 +445,9 @@ const PlayerView: React.FC<PlayerViewProps> = (props) => {
     const { confirm: confirmDialog, toast } = useFeedback();
     const { t } = useI18n();
     // v2 reposition spec §5: in serve mode the landing is the owner's domain
-    // cards — no library or history chrome, no creation path.
+    // cards — no library chrome, no creation path. #193: the device-local
+    // history panel is reachable from the serve home (results were already
+    // recorded; there was just no viewer).
     const { config } = useInstanceConfig();
     const isServeMode = config.mode === InstanceMode.Serve;
     // A shared-link game starts the session right away, even though it is
@@ -525,7 +527,7 @@ const PlayerView: React.FC<PlayerViewProps> = (props) => {
     // Serve home: derived puzzles from the owner's corpus (#103). A derived
     // game is played in-memory only — it never enters the (visitor's) library.
     if (isServeMode) {
-        return <ServeHome onPlay={setPlayingGame} />;
+        return <ServeHome onPlay={setPlayingGame} history={props.history} />;
     }
 
     return (
