@@ -13,6 +13,8 @@ This document turns the roadmap into an ordered, atomic, machine-pickable work q
 
 ## Queue (2026-12-12)
 
+**Status after the 2026-12-12 clearing pass:** steps 1 and 5–9 done and merged to `dev` (#186, #189–#193; #192 verified already-covered); step 2 done (PR #174 merged to `main`, prod verified); steps 3–4 remain as `needs-human` env/ops issues #187/#188 with prep comments; step 10 (#194 GHCR) awaits the owner's Decision 3; step 11 (#195 rename) still queued last in v2.1. Trackers #166/#143/#156 closed; #167 narrowed to the native-speaker translation review.
+
 ### Milestone: [Ship what's built (P0 release)](https://github.com/srikanthlogic/llm-wordsearch/milestone/3)
 
 | # | Issue | Type | Blocked by | Label state |

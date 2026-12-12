@@ -147,3 +147,14 @@ Suggested follow-ups, in loop order:
 3. v2.1 candidates (spec §13): owner-custom badges, cross-domain learning
    path, verifiable badge issuance, Docker-native admin writes; #143
    (serve-mode history UI) also parked there.
+
+Backlog-clearing factory pass (2026-12-12, queue in docs/FACTORY.md + docs/ROADMAP.md):
+- #186 fixed in b19726b (lint errors cleared — gate now 0 errors, PR #196; .nvmrc landed in c438215)
+- #189 fixed in ba91b0c (admin mount wiring tests ×3 surfaces, PR #197)
+- #193 fixed in 7700ab3 (serve-mode history surfaced on ServeHome, PR #198) — closes #143
+- #190 fixed in a1bee1f (proposeCorpusEntries + testAIConnection branches, PR #199)
+- #191 fixed in 018a814 (resetProgress, 50-domain cap, corrupt storage, PR #200)
+- #192 verified already-covered by #185 (rateLimit.ts 100% statements under coverage) — closed, no code
+- #166 closed (all split items landed); milestone v2 closed (0 open)
+- #167 partial: security-f6/f8 + api-f4/f5/f6 fixed in 77b6155 (PR #201); a11y-f10 + i18n-f3 fixed in 11ef6ed (PR #202); XFF item documented unreachable; translation-quality native review remains open on #167 (needs-human)
+- PR #174 merged to main (merge 97b7e75): production redeployed and verified — /api/admin/corpus now 404 fail-closed instead of 500 (#156 closed); remaining operator steps tracked as #187 (live COMMUNITY_MODEL_NAME) and #188 (KV rate limiting), both needs-human with prep comments posted
