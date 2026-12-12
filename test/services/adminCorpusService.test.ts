@@ -53,10 +53,29 @@ describe('handleAdminCorpus — fail closed (#122)', () => {
     expect((await handleAdminCorpus(post(validDomainBody(), null), env)).status).toBe(404);
   });
 
-  it('reports enabled + backend on GET when configured', async () => {
-    const res = await handleAdminCorpus(new Request('https://x'), GIT_ENV);
+  it('reports enabled + backend on GET when configured (authenticated, #167)', async () => {
+    const res = await handleAdminCorpus(
+      new Request('https://x', { headers: { Authorization: `Bearer ${TOKEN}` } }),
+      GIT_ENV,
+    );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ enabled: true, backend: 'github' });
+  });
+
+  it('401s unauthenticated GETs without disclosing the backend (#167 security-f6)', async () => {
+    const res = await handleAdminCorpus(new Request('https://x'), GIT_ENV);
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'auth', message: 'Invalid admin token.' });
+    expect(body).not.toHaveProperty('backend');
+  });
+
+  it('401s GETs with a wrong token (#167 security-f6)', async () => {
+    const res = await handleAdminCorpus(
+      new Request('https://x', { headers: { Authorization: 'Bearer wrong-token' } }),
+      GIT_ENV,
+    );
+    expect(res.status).toBe(401);
   });
 
   it('selects the local backend when a writable corpus dir is provided', () => {

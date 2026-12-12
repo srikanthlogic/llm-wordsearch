@@ -154,6 +154,24 @@ export async function POST(request: Request) {
       );
     }
 
+    // #167 (api-f4): pin the request contract — a wrong Content-Type is a
+    // client bug, reject it as 415 instead of feeding request.json() a body
+    // it was never declared to be. Absent header stays lenient (some
+    // clients omit it); charset parameters on application/json are fine.
+    const contentType = request.headers.get('content-type') ?? '';
+    if (contentType && !contentType.toLowerCase().includes('application/json')) {
+      return new Response(
+        JSON.stringify({ error: 'Content-Type must be application/json.' }),
+        {
+          status: 415,
+          headers: {
+            'Content-Type': 'application/json',
+            ...corsHeaders(request),
+          },
+        }
+      );
+    }
+
     let rawBody: unknown;
     try {
       rawBody = await request.json();
@@ -268,7 +286,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const data: LLMProxyResponse = await response.json();
+    // #167 (api-f5): a 200 with a non-JSON body or no choices (e.g. '{}')
+    // used to collapse into the generic 500 via a TypeError on
+    // data.choices[0]. The provider answered; its payload is unusable —
+    // that is a 502, and the client gets a stable error shape.
+    let data: LLMProxyResponse;
+    try {
+      data = await response.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: 'LLM provider returned a non-JSON response.' }),
+        {
+          status: 502,
+          headers: {
+            'Content-Type': 'application/json',
+            ...corsHeaders(request),
+            ...formatRateLimitHeaders(rateLimitResult),
+          },
+        }
+      );
+    }
+    if (!Array.isArray(data?.choices) || data.choices.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'LLM provider returned an invalid response (missing choices).' }),
+        {
+          status: 502,
+          headers: {
+            'Content-Type': 'application/json',
+            ...corsHeaders(request),
+            ...formatRateLimitHeaders(rateLimitResult),
+          },
+        }
+      );
+    }
 
     // Log the request/response for debugging (in production, consider using a proper logging service)
     console.log('LLM Proxy Request:', {
@@ -279,10 +329,13 @@ export async function POST(request: Request) {
       response: data.choices[0]?.message?.content?.substring(0, 200) + '...'
     });
 
-    // Add OpenRouter-specific response headers if available
+    // Add OpenRouter-specific response headers if available. #167 (api-f6):
+    // the documented rate-limit headers belong on the 2xx path too, not
+    // only on the 429 path — clients throttle against them.
     const responseHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
       ...corsHeaders(request),
+      ...formatRateLimitHeaders(rateLimitResult),
     };
 
     // Add OpenRouter-specific headers to response

@@ -53,8 +53,13 @@ function post(body: unknown, token: string | null = TOKEN) {
   });
 }
 
-function get() {
-  return new Request('https://wordkey.test/api/admin/corpus');
+function get(token: string | null = TOKEN) {
+  // #167 security-f6: the enabled/backend probe now requires the token
+  // (the OwnerGate always sends it); sending it here keeps the mount
+  // assertions about env forwarding, not auth.
+  return new Request('https://wordkey.test/api/admin/corpus', {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
 }
 
 let corpusDir: string;
@@ -176,8 +181,19 @@ describe('Hono self-host mount (server/index.ts)', () => {
     setEnv('ADMIN_TOKEN', TOKEN);
     setEnv('GITHUB_TOKEN', 'gh-token');
     setEnv('GITHUB_REPO', 'owner/repo');
-    const res = await app().request('/api/admin/corpus');
+    const res = await app().request('/api/admin/corpus', {
+      headers: { Authorization: `Bearer ${TOKEN}` },
+    });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ enabled: true, backend: 'github' });
+  });
+
+  it('401s the enabled/backend probe without a token (#167 security-f6)', async () => {
+    setEnv('ADMIN_TOKEN', TOKEN);
+    setEnv('GITHUB_TOKEN', 'gh-token');
+    setEnv('GITHUB_REPO', 'owner/repo');
+    const res = await app().request('/api/admin/corpus');
+    expect(res.status).toBe(401);
+    expect(await res.json()).not.toHaveProperty('backend');
   });
 });
