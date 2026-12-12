@@ -246,7 +246,7 @@ const GameBoard: React.FC<{
       <div className="absolute inset-0 bg-ink/85 backdrop-blur-sm flex flex-col items-center justify-center z-20 gap-6 animate-fade-in rounded-2xl">
         <div className="text-center">
           <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-success flex items-center justify-center shadow-xl animate-scale-in">
-            <svg className="w-10 h-10 text-paper" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <svg aria-hidden="true" focusable="false" className="w-10 h-10 text-paper" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
@@ -288,7 +288,7 @@ const GameBoard: React.FC<{
       <div className="absolute inset-0 bg-ink/85 backdrop-blur-sm flex flex-col items-center justify-center z-20 gap-6 animate-fade-in rounded-2xl">
         <div className="text-center">
           <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-error flex items-center justify-center shadow-xl animate-scale-in">
-            <svg className="w-10 h-10 text-paper" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <svg aria-hidden="true" focusable="false" className="w-10 h-10 text-paper" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -317,7 +317,7 @@ const GameBoard: React.FC<{
       <div className="absolute inset-0 bg-ink/85 backdrop-blur-sm flex flex-col items-center justify-center z-20 gap-6 animate-fade-in rounded-2xl">
         <div className="text-center">
           <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-accent border border-ink/20 flex items-center justify-center shadow-xl animate-scale-in">
-            <svg className="w-10 h-10 text-ink-onAccent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <svg aria-hidden="true" focusable="false" className="w-10 h-10 text-ink-onAccent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
             </svg>
           </div>
@@ -359,7 +359,7 @@ const GameBoard: React.FC<{
         className="w-full max-w-md mx-auto mt-16 flex flex-col items-center text-center gap-4 card-elevated p-8"
       >
         <div className="w-16 h-16 rounded-full bg-error/15 flex items-center justify-center">
-          <svg className="w-8 h-8 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg aria-hidden="true" focusable="false" className="w-8 h-8 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
           </svg>
         </div>

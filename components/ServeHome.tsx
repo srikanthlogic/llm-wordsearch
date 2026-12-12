@@ -94,7 +94,7 @@ const ServeHome: React.FC<ServeHomeProps> = ({ onPlay, history }) => {
         {config.blurb && <p className="text-ink-soft mt-2">{config.blurb}</p>}
         {overall.total > 0 && (
           <div className="mt-3 inline-flex items-center gap-2" aria-label={t('serve.overallCompletion', { percent: ringPercent })}>
-            <svg width="28" height="28" viewBox="0 0 36 36" className="-rotate-90">
+            <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 36 36" className="-rotate-90">
               <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" className="text-ink/10" strokeWidth="4" />
               <circle
                 cx="18" cy="18" r="15" fill="none" stroke="currentColor" className="text-accent transition-all duration-500"

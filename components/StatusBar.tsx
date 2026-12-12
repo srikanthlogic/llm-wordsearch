@@ -45,12 +45,15 @@ const StatusBar: React.FC<StatusBarProps> = ({ timeLeft, wordsFound, totalWords,
           {formatTime(timeLeft)}
         </span>
       </div>
-      <div className="flex items-center gap-1 sm:gap-2">
-        <ListChecksIcon className="w-6 h-6 text-ink-soft" />
+      <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+        <ListChecksIcon className="w-6 h-6 text-ink-soft shrink-0" />
         <span className="text-base sm:text-lg font-mono font-bold text-ink">
           {wordsFound} / {totalWords}
         </span>
-        <span className="text-sm text-ink-soft hidden sm:inline">{t('statusbar.wordsFound')}</span>
+        {/* #167 i18n-f3: some locales (ta) render this label ~2.8x wider;
+            in the fixed-height bar it must truncate instead of squeezing
+            out the timer/count. */}
+        <span className="text-sm text-ink-soft hidden sm:block truncate">{t('statusbar.wordsFound')}</span>
       </div>
     </div>
   );

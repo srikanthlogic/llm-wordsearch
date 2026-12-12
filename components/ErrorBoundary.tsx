@@ -49,7 +49,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
           <div className="glass rounded-2xl p-8 sm:p-12 max-w-md w-full text-center shadow-xl animate-fade-in">
             <div className="mb-6">
               <div className="w-16 h-16 mx-auto bg-error/15 rounded-full flex items-center justify-center text-error">
-                <svg
+                <svg aria-hidden="true" focusable="false"
                   className="w-8 h-8"
                   fill="none"
                   stroke="currentColor"
