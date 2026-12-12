@@ -35,7 +35,7 @@ describe('fetchCorpusDomains — degraded modes (#166)', () => {
   });
 
   it('loads the healthy domains and reports the broken one on a partial failure', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    vi.stubGlobal('fetch', vi.fn(async (input: Parameters<typeof fetch>[0]) => {
       const url = String(input);
       if (url === MANIFEST) return jsonResponse({ domains: ['payments', 'broken'] });
       if (url === '/corpus/payments.json') {
@@ -61,7 +61,7 @@ describe('fetchCorpusDomains — degraded modes (#166)', () => {
   });
 
   it('caches per session and only refetches on forceReload', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
       const url = String(input);
       if (url === MANIFEST) return jsonResponse({ domains: [] });
       throw new Error('unexpected fetch');

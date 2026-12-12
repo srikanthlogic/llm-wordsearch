@@ -13,7 +13,8 @@ vi.mock('virtual:pwa-register', () => ({
   registerSW: (...args: unknown[]) => registerSWMock(...args),
 }));
 
-import { useServiceWorkerUpdate } from '../../hooks/useServiceWorkerUpdate';
+// The hook itself is loaded via dynamic import in freshHook() below so each
+// test gets a fresh module singleton (registerSW must fire exactly once).
 
 function makeWaitingWorker(): ServiceWorker {
   const listeners: Array<(event: Event) => void> = [];
