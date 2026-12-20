@@ -158,3 +158,5 @@ Backlog-clearing factory pass (2026-12-12, queue in docs/FACTORY.md + docs/ROADM
 - #166 closed (all split items landed); milestone v2 closed (0 open)
 - #167 partial: security-f6/f8 + api-f4/f5/f6 fixed in 77b6155 (PR #201); a11y-f10 + i18n-f3 fixed in 11ef6ed (PR #202); XFF item documented unreachable; translation-quality native review remains open on #167 (needs-human)
 - PR #174 merged to main (merge 97b7e75): production redeployed and verified — /api/admin/corpus now 404 fail-closed instead of 500 (#156 closed); remaining operator steps tracked as #187 (live COMMUNITY_MODEL_NAME) and #188 (KV rate limiting), both needs-human with prep comments posted
+
+Release v0.5.0 (2026-12-20, main a3f270d): release series restarted at 0.5.0 (PR #203 version bump + changelog, PR #204 dev→main); release.yml created GitHub release v0.5.0 (marked latest; older v1.0.0 prototype release kept), prod serving meta.version 0.5.0, CD + CI green.
