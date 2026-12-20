@@ -1,6 +1,6 @@
 {
   "name": "llm-wordsearch",
-  "version": "1.0.0",
+  "version": "0.5.0",
   "description": "WordKey \u2014 self-hostable contextual vocabulary: visitors play your puzzles, agents load your vocab.md",
   "type": "module",
   "main": "dist/index.html",
